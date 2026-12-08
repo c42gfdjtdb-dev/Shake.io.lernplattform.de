@@ -12,16 +12,15 @@
       color: #eef4ed;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       min-height: 100vh;
       margin: 0;
+      padding: 20px;
       display: grid;
       place-items: center;
-      padding: 20px;
+      overflow-x: hidden;
     }
 
     .app {
@@ -33,26 +32,11 @@
       box-shadow: 0 18px 60px #0005;
     }
 
-    h1 {
-      margin: 0 0 6px;
-      font-size: 1.8rem;
-    }
+    h1 { margin: 0 0 6px; font-size: 1.8rem; }
+    .menu, .game { text-align: center; }
+    .muted { color: #a7b3a5; }
 
-    .muted {
-      color: #a7b3a5;
-    }
-
-    .menu,
-    .game {
-      text-align: center;
-    }
-
-    .menu p {
-      margin: 8px 0 20px;
-    }
-
-    .records,
-    .hud {
+    .records, .hud {
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
@@ -74,10 +58,6 @@
       font-size: .85rem;
     }
 
-    .stat strong {
-      font-size: 1.2rem;
-    }
-
     .colors {
       display: flex;
       justify-content: center;
@@ -88,7 +68,6 @@
     .color-choice {
       width: 38px;
       height: 38px;
-      padding: 0;
       border: 3px solid transparent;
       border-radius: 50%;
       cursor: pointer;
@@ -110,17 +89,9 @@
       cursor: pointer;
     }
 
-    button.action:hover {
-      background: #96df6d;
-    }
-
     button.secondary {
       background: #354236;
       color: #eef4ed;
-    }
-
-    button.secondary:hover {
-      background: #465847;
     }
 
     .game-stage {
@@ -132,12 +103,12 @@
 
     canvas {
       display: block;
-      min-width: 0;
       width: 100%;
       height: auto;
       border: 1px solid #39483a;
       border-radius: 12px;
       background: #111a12;
+      touch-action: none;
     }
 
     .controls {
@@ -155,7 +126,7 @@
       color: #eef4ed;
       font-size: 18px;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
       user-select: none;
     }
 
@@ -164,30 +135,14 @@
       color: #10200d;
     }
 
-    .control.up {
-      grid-column: 2;
-      grid-row: 1;
-    }
-
-    .control.left {
-      grid-column: 1;
-      grid-row: 2;
-    }
-
-    .control.down {
-      grid-column: 2;
-      grid-row: 3;
-    }
-
-    .control.right {
-      grid-column: 3;
-      grid-row: 2;
-    }
+    .control.up { grid-column: 2; grid-row: 1; }
+    .control.left { grid-column: 1; grid-row: 2; }
+    .control.down { grid-column: 2; grid-row: 3; }
+    .control.right { grid-column: 3; grid-row: 2; }
 
     .game-controls {
       display: flex;
       justify-content: center;
-      flex-wrap: wrap;
       gap: 10px;
       margin-top: 14px;
     }
@@ -198,566 +153,525 @@
       color: #c6d3c4;
     }
 
-    .hidden {
-      display: none;
-    }
+    .hidden { display: none; }
 
     @media (max-width: 700px) {
-      .app {
-        padding: 16px;
-      }
-
-      h1 {
-        font-size: 1.5rem;
-      }
-
-      .stat {
-        min-width: 105px;
-        padding: 8px 12px;
-      }
+      .app { padding: 16px; }
+      h1 { font-size: 1.5rem; }
+      .stat { min-width: 105px; }
 
       .game-stage {
         grid-template-columns: 1fr;
       }
 
-      .controls {
-        margin: 8px auto 0;
-      }
+      .controls { margin: 8px auto 0; }
     }
   </style>
 </head>
 <body>
-  <main class="app">
-    <section class="menu" id="menu">
-      <h1>🐍 Snake – Apfeljagd</h1>
-      <p class="muted">Sammle Äpfel, wachse und knack deinen Highscore!</p>
+<main class="app">
+  <section class="menu" id="menu">
+    <h1>🐍 Snake – Apfeljagd</h1>
+    <p class="muted">Sammle Äpfel und erreiche einen neuen Highscore!</p>
 
-      <div class="records">
-        <div class="stat">
-          <span>Highscore</span>
-          <strong id="menuHighscore">0</strong>
-        </div>
-        <div class="stat">
-          <span>Längste Zeit</span>
-          <strong id="menuBestTime">00:00</strong>
-        </div>
+    <div class="records">
+      <div class="stat"><span>Highscore</span><strong id="menuHighscore">0</strong></div>
+      <div class="stat"><span>Längste Zeit</span><strong id="menuBestTime">00:00</strong></div>
+    </div>
+
+    <p>Wähle deine Schlangenfarbe:</p>
+    <div class="colors" id="colors"></div>
+    <button class="action" id="startButton">Spiel starten</button>
+  </section>
+
+  <section class="game hidden" id="game">
+    <h1>🐍 Apfeljagd</h1>
+
+    <div class="hud">
+      <div class="stat"><span>Punkte</span><strong id="score">0</strong></div>
+      <div class="stat"><span>Highscore</span><strong id="highscore">0</strong></div>
+      <div class="stat"><span>Zeit</span><strong id="time">00:00</strong></div>
+    </div>
+
+    <div class="game-stage">
+      <canvas id="board" width="720" height="480"></canvas>
+
+      <div class="controls" aria-label="Steuerung">
+        <button class="control up" data-direction="up">▲</button>
+        <button class="control left" data-direction="left">◀</button>
+        <button class="control down" data-direction="down">▼</button>
+        <button class="control right" data-direction="right">▶</button>
       </div>
+    </div>
 
-      <p>Wähle deine Schlangenfarbe:</p>
-      <div class="colors" id="colors" aria-label="Schlangenfarbe auswählen"></div>
-      <button class="action" id="startButton">Spiel starten</button>
-    </section>
+    <p class="message" id="message">
+      Pfeiltasten, WASD, Touch-Steuerung oder Wischen
+    </p>
 
-    <section class="game hidden" id="game">
-      <h1>🐍 Apfeljagd</h1>
+    <div class="game-controls">
+      <button class="action secondary" id="pauseButton">Pause</button>
+      <button class="action secondary hidden" id="menuButton">Zum Menü</button>
+    </div>
+  </section>
+</main>
 
-      <div class="hud">
-        <div class="stat">
-          <span>Punkte</span>
-          <strong id="score">0</strong>
-        </div>
-        <div class="stat">
-          <span>Highscore</span>
-          <strong id="highscore">0</strong>
-        </div>
-        <div class="stat">
-          <span>Zeit</span>
-          <strong id="time">00:00</strong>
-        </div>
-      </div>
+<script>
+  const canvas = document.querySelector("#board");
+  const ctx = canvas.getContext("2d");
+  const cell = 20;
+  const columns = canvas.width / cell;
+  const rows = canvas.height / cell;
 
-      <div class="game-stage">
-        <canvas
-          id="board"
-          width="720"
-          height="480"
-          aria-label="Spielfeld"
-        ></canvas>
+  const menu = document.querySelector("#menu");
+  const game = document.querySelector("#game");
+  const message = document.querySelector("#message");
 
-        <div class="controls" aria-label="Schlangensteuerung">
-          <button class="control up" data-direction="up">▲</button>
-          <button class="control left" data-direction="left">◀</button>
-          <button class="control down" data-direction="down">▼</button>
-          <button class="control right" data-direction="right">▶</button>
-        </div>
-      </div>
+  const snakeColors = [
+    "#80c957",
+    "#55b8e8",
+    "#d879d8",
+    "#f0a94b",
+    "#e85e5e"
+  ];
 
-      <p class="message" id="message">
-        Steuerung: Pfeiltasten, WASD oder das Steuerfeld
-      </p>
+  let selectedColor = snakeColors[0];
+  let snake = [];
+  let direction = { x: 1, y: 0 };
+  let nextDirection = { x: 1, y: 0 };
+  let foods = [];
+  let score = 0;
+  let growthPending = 0;
+  let startedAt = 0;
+  let elapsed = 0;
+  let timer = null;
+  let isPaused = false;
+  let isOver = false;
+  let swipeStart = null;
 
-      <div class="game-controls">
-        <button class="action secondary" id="pauseButton">Pause</button>
-        <button class="action secondary hidden" id="menuButton">Zum Menü</button>
-      </div>
-    </section>
-  </main>
+  let records;
 
-  <script>
-    const canvas = document.querySelector("#board");
-    const ctx = canvas.getContext("2d");
-    const cell = 20;
-    const columns = canvas.width / cell;
-    const rows = canvas.height / cell;
+  try {
+    records = JSON.parse(localStorage.getItem("snakeRecords")) || {
+      highscore: 0,
+      bestTime: 0
+    };
+  } catch {
+    records = { highscore: 0, bestTime: 0 };
+  }
 
-    const colors = [
-      "#80c957",
-      "#55b8e8",
-      "#d879d8",
-      "#f0a94b",
-      "#e85e5e"
-    ];
+  function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60).toString().padStart(2, "0");
+    const rest = (seconds % 60).toString().padStart(2, "0");
+    return `${minutes}:${rest}`;
+  }
 
-    const menu = document.querySelector("#menu");
-    const game = document.querySelector("#game");
-    const message = document.querySelector("#message");
+  function updateRecords() {
+    document.querySelector("#menuHighscore").textContent = records.highscore;
+    document.querySelector("#menuBestTime").textContent =
+      formatTime(records.bestTime);
+    document.querySelector("#highscore").textContent = records.highscore;
+  }
 
-    let selectedColor = colors[0];
-    let snake = [];
-    let direction = { x: 1, y: 0 };
-    let nextDirection = { x: 1, y: 0 };
-    let foods = [];
-    let score = 0;
-    let growthPending = 0;
-    let startedAt = 0;
-    let elapsed = 0;
-    let timer = null;
-    let isPaused = false;
-    let isOver = false;
+  function saveRecords() {
+    localStorage.setItem("snakeRecords", JSON.stringify(records));
+    updateRecords();
+  }
 
-    const saved = readRecords();
+  snakeColors.forEach((color, index) => {
+    const button = document.createElement("button");
 
-    function readRecords() {
-      try {
-        return JSON.parse(localStorage.getItem("snakeRecords")) || {
-          highscore: 0,
-          bestTime: 0
-        };
-      } catch {
-        return {
-          highscore: 0,
-          bestTime: 0
-        };
-      }
-    }
+    button.className =
+      `color-choice${index === 0 ? " selected" : ""}`;
+    button.style.background = color;
+    button.setAttribute("aria-label", `Farbe ${index + 1}`);
 
-    function saveRecords() {
-      localStorage.setItem("snakeRecords", JSON.stringify(saved));
-      updateRecords();
-    }
+    button.addEventListener("click", () => {
+      selectedColor = color;
 
-    function updateRecords() {
-      document.querySelector("#menuHighscore").textContent = saved.highscore;
-      document.querySelector("#menuBestTime").textContent =
-        formatTime(saved.bestTime);
-      document.querySelector("#highscore").textContent = saved.highscore;
-    }
-
-    function formatTime(seconds) {
-      const mins = Math.floor(seconds / 60).toString().padStart(2, "0");
-      const secs = (seconds % 60).toString().padStart(2, "0");
-      return `${mins}:${secs}`;
-    }
-
-    colors.forEach((color, index) => {
-      const button = document.createElement("button");
-
-      button.className =
-        `color-choice${index === 0 ? " selected" : ""}`;
-      button.style.background = color;
-      button.setAttribute("aria-label", `Farbe ${index + 1}`);
-
-      button.addEventListener("click", () => {
-        selectedColor = color;
-
-        document
-          .querySelectorAll(".color-choice")
-          .forEach(item => item.classList.remove("selected"));
-
-        button.classList.add("selected");
+      document.querySelectorAll(".color-choice").forEach(item => {
+        item.classList.remove("selected");
       });
 
-      document.querySelector("#colors").append(button);
+      button.classList.add("selected");
     });
 
-    function randomEmptyCell() {
-      let spot;
+    document.querySelector("#colors").append(button);
+  });
 
-      do {
-        spot = {
-          x: Math.floor(Math.random() * columns),
-          y: Math.floor(Math.random() * rows)
-        };
-      } while (
-        snake.some(part =>
-          part.x === spot.x && part.y === spot.y
-        ) ||
-        foods.some(food =>
-          food.x === spot.x && food.y === spot.y
-        )
-      );
+  function randomEmptyCell() {
+    let cellPosition;
 
-      return spot;
-    }
-
-    function addFood(type) {
-      foods.push({
-        ...randomEmptyCell(),
-        type
-      });
-    }
-
-    function startGame() {
-      clearInterval(timer);
-
-      menu.classList.add("hidden");
-      game.classList.remove("hidden");
-
-      snake = [
-        { x: 10, y: 12 },
-        { x: 9, y: 12 },
-        { x: 8, y: 12 },
-        { x: 7, y: 12 },
-        { x: 6, y: 12 }
-      ];
-
-      direction = { x: 1, y: 0 };
-      nextDirection = { x: 1, y: 0 };
-
-      foods = [];
-      score = 0;
-      growthPending = 0;
-      elapsed = 0;
-      startedAt = Date.now();
-
-      isPaused = false;
-      isOver = false;
-
-      for (let i = 0; i < 4; i++) {
-        addFood("apple");
-      }
-
-      addFood("golden");
-
-      document.querySelector("#score").textContent = score;
-      document.querySelector("#time").textContent = "00:00";
-      document.querySelector("#pauseButton").textContent = "Pause";
-      document.querySelector("#menuButton").classList.add("hidden");
-
-      message.textContent =
-        "Steuerung: Pfeiltasten, WASD oder das Steuerfeld";
-
-      draw();
-      timer = setInterval(tick, 115);
-    }
-
-    function updateClock() {
-      if (!isPaused && !isOver) {
-        elapsed = Math.floor((Date.now() - startedAt) / 1000);
-        document.querySelector("#time").textContent =
-          formatTime(elapsed);
-      }
-    }
-
-    function tick() {
-      if (isPaused || isOver) return;
-
-      direction = nextDirection;
-
-      const head = {
-        x: snake[0].x + direction.x,
-        y: snake[0].y + direction.y
+    do {
+      cellPosition = {
+        x: Math.floor(Math.random() * columns),
+        y: Math.floor(Math.random() * rows)
       };
+    } while (
+      snake.some(part =>
+        part.x === cellPosition.x &&
+        part.y === cellPosition.y
+      ) ||
+      foods.some(food =>
+        food.x === cellPosition.x &&
+        food.y === cellPosition.y
+      )
+    );
 
-      const foodIndex = foods.findIndex(food =>
-        food.x === head.x && food.y === head.y
-      );
+    return cellPosition;
+  }
 
-      const food = foods[foodIndex];
-      const willGrow = Boolean(food) || growthPending > 0;
-      const bodyToCheck = willGrow
-        ? snake
-        : snake.slice(0, -1);
+  function addFood(type) {
+    foods.push({ ...randomEmptyCell(), type });
+  }
 
-      if (
-        head.x < 0 ||
-        head.x >= columns ||
-        head.y < 0 ||
-        head.y >= rows ||
-        bodyToCheck.some(part =>
-          part.x === head.x && part.y === head.y
-        )
-      ) {
-        endGame();
-        return;
-      }
+  function startGame() {
+    clearInterval(timer);
 
-      snake.unshift(head);
+    menu.classList.add("hidden");
+    game.classList.remove("hidden");
 
-      if (food) {
-        const points = food.type === "golden" ? 5 : 1;
-        score += points;
-        growthPending += points;
-        foods.splice(foodIndex, 1);
-        addFood(food.type);
+    snake = [
+      { x: 10, y: 12 },
+      { x: 9, y: 12 },
+      { x: 8, y: 12 },
+      { x: 7, y: 12 },
+      { x: 6, y: 12 }
+    ];
 
-        if (score > saved.highscore) {
-          saved.highscore = score;
-          saveRecords();
-        }
+    direction = { x: 1, y: 0 };
+    nextDirection = { x: 1, y: 0 };
+    foods = [];
+    score = 0;
+    growthPending = 0;
+    elapsed = 0;
+    startedAt = Date.now();
+    isPaused = false;
+    isOver = false;
 
-        document.querySelector("#score").textContent = score;
-      }
+    for (let i = 0; i < 4; i++) addFood("apple");
+    addFood("golden");
 
-      if (growthPending > 0) {
-        growthPending--;
-      } else {
-        snake.pop();
-      }
+    document.querySelector("#score").textContent = score;
+    document.querySelector("#time").textContent = "00:00";
+    document.querySelector("#pauseButton").textContent = "Pause";
+    document.querySelector("#menuButton").classList.add("hidden");
 
-      draw();
-      updateClock();
+    message.textContent =
+      "Pfeiltasten, WASD, Touch-Steuerung oder Wischen";
+
+    draw();
+    timer = setInterval(tick, 115);
+  }
+
+  function updateClock() {
+    if (!isPaused && !isOver) {
+      elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      document.querySelector("#time").textContent =
+        formatTime(elapsed);
+    }
+  }
+
+  function tick() {
+    if (isPaused || isOver) return;
+
+    direction = nextDirection;
+
+    const head = {
+      x: snake[0].x + direction.x,
+      y: snake[0].y + direction.y
+    };
+
+    const foodIndex = foods.findIndex(food =>
+      food.x === head.x &&
+      food.y === head.y
+    );
+
+    const food = foods[foodIndex];
+    const willGrow = Boolean(food) || growthPending > 0;
+    const bodyToCheck = willGrow
+      ? snake
+      : snake.slice(0, -1);
+
+    if (
+      head.x < 0 ||
+      head.x >= columns ||
+      head.y < 0 ||
+      head.y >= rows ||
+      bodyToCheck.some(part =>
+        part.x === head.x &&
+        part.y === head.y
+      )
+    ) {
+      endGame();
+      return;
     }
 
-    function endGame() {
-      isOver = true;
-      elapsed = Math.floor((Date.now() - startedAt) / 1000);
-      clearInterval(timer);
+    snake.unshift(head);
 
-      if (elapsed > saved.bestTime) {
-        saved.bestTime = elapsed;
+    if (food) {
+      const points = food.type === "golden" ? 5 : 1;
+
+      score += points;
+      growthPending += points;
+      foods.splice(foodIndex, 1);
+      addFood(food.type);
+
+      if (score > records.highscore) {
+        records.highscore = score;
         saveRecords();
       }
 
-      message.textContent =
-        `Spiel vorbei! Du hast ${score} Punkte erreicht.`;
-
-      document
-        .querySelector("#menuButton")
-        .classList.remove("hidden");
-
-      document.querySelector("#pauseButton").textContent =
-        "Nochmal spielen";
-
-      draw();
+      document.querySelector("#score").textContent = score;
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (growthPending > 0) {
+      growthPending--;
+    } else {
+      snake.pop();
+    }
 
-      ctx.strokeStyle = "#1b281d";
-      ctx.lineWidth = 1;
+    draw();
+    updateClock();
+  }
 
-      for (let x = 0; x <= canvas.width; x += cell) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
-        ctx.stroke();
-      }
+  function endGame() {
+    isOver = true;
+    elapsed = Math.floor((Date.now() - startedAt) / 1000);
+    clearInterval(timer);
 
-      for (let y = 0; y <= canvas.height; y += cell) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
-        ctx.stroke();
-      }
+    if (elapsed > records.bestTime) {
+      records.bestTime = elapsed;
+      saveRecords();
+    }
 
-      foods.forEach(food => {
-        const centerX = food.x * cell + cell / 2;
-        const centerY = food.y * cell + cell / 2;
+    message.textContent =
+      `Spiel vorbei! Du hast ${score} Punkte erreicht.`;
 
-        ctx.beginPath();
-        ctx.arc(
-          centerX,
-          centerY,
-          food.type === "golden" ? 8 : 7,
-          0,
-          Math.PI * 2
-        );
+    document.querySelector("#menuButton").classList.remove("hidden");
+    document.querySelector("#pauseButton").textContent =
+      "Nochmal spielen";
 
-        ctx.fillStyle =
-          food.type === "golden"
-            ? "#ffd447"
-            : "#ef5b54";
+    draw();
+  }
 
-        ctx.fill();
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        if (food.type === "golden") {
-          ctx.fillStyle = "#fff1a8";
-          ctx.font = "bold 9px system-ui";
-          ctx.textAlign = "center";
-          ctx.fillText("5", centerX, centerY + 3);
-        } else {
-          ctx.fillStyle = "#75c95c";
-          ctx.fillRect(
-            centerX - 1,
-            centerY - 10,
-            3,
-            5
-          );
-        }
-      });
+    ctx.strokeStyle = "#1b281d";
+    ctx.lineWidth = 1;
 
-      snake.forEach((part, index) => {
-        ctx.fillStyle =
-          index === 0
-            ? selectedColor
-            : `${selectedColor}cc`;
+    for (let x = 0; x <= canvas.width; x += cell) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
 
-        ctx.beginPath();
-        ctx.roundRect(
-          part.x * cell + 2,
-          part.y * cell + 2,
-          cell - 4,
-          cell - 4,
-          5
-        );
-        ctx.fill();
-      });
+    for (let y = 0; y <= canvas.height; y += cell) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
 
-      if (isPaused) {
-        ctx.fillStyle = "#0009";
-        ctx.fillRect(
-          0,
-          0,
-          canvas.width,
-          canvas.height
-        );
+    foods.forEach(food => {
+      const centerX = food.x * cell + cell / 2;
+      const centerY = food.y * cell + cell / 2;
 
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 32px system-ui";
+      ctx.beginPath();
+      ctx.arc(
+        centerX,
+        centerY,
+        food.type === "golden" ? 8 : 7,
+        0,
+        Math.PI * 2
+      );
+
+      ctx.fillStyle =
+        food.type === "golden"
+          ? "#ffd447"
+          : "#ef5b54";
+
+      ctx.fill();
+
+      if (food.type === "golden") {
+        ctx.fillStyle = "#fff1a8";
+        ctx.font = "bold 9px system-ui";
         ctx.textAlign = "center";
-        ctx.fillText(
-          "Pause",
-          canvas.width / 2,
-          canvas.height / 2
-        );
-      }
-    }
-
-    function togglePause() {
-      if (isOver) {
-        startGame();
-        return;
-      }
-
-      isPaused = !isPaused;
-
-      if (isPaused) {
-        elapsed =
-          Math.floor((Date.now() - startedAt) / 1000);
-
-        message.textContent =
-          "Pausiert – drücke Leertaste oder klicke auf Weiter.";
-
-        document.querySelector("#pauseButton").textContent =
-          "Weiter";
+        ctx.fillText("5", centerX, centerY + 3);
       } else {
-        startedAt =
-          Date.now() - elapsed * 1000;
-
-        message.textContent =
-          "Steuerung: Pfeiltasten, WASD oder das Steuerfeld";
-
-        document.querySelector("#pauseButton").textContent =
-          "Pause";
-      }
-
-      draw();
-    }
-
-    document.addEventListener("keydown", event => {
-      const key = event.key.toLowerCase();
-
-      const moves = {
-        arrowup: { x: 0, y: -1 },
-        w: { x: 0, y: -1 },
-
-        arrowdown: { x: 0, y: 1 },
-        s: { x: 0, y: 1 },
-
-        arrowleft: { x: -1, y: 0 },
-        a: { x: -1, y: 0 },
-
-        arrowright: { x: 1, y: 0 },
-        d: { x: 1, y: 0 }
-      };
-
-      if (
-        key === " " &&
-        !game.classList.contains("hidden")
-      ) {
-        event.preventDefault();
-        togglePause();
-        return;
-      }
-
-      const move = moves[key];
-
-      if (
-        !move ||
-        isPaused ||
-        isOver
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-
-      if (
-        move.x !== -direction.x ||
-        move.y !== -direction.y
-      ) {
-        nextDirection = move;
+        ctx.fillStyle = "#75c95c";
+        ctx.fillRect(centerX - 1, centerY - 10, 3, 5);
       }
     });
 
-    const touchDirections = {
-      up: { x: 0, y: -1 },
-      down: { x: 0, y: 1 },
-      left: { x: -1, y: 0 },
-      right: { x: 1, y: 0 }
+    snake.forEach((part, index) => {
+      ctx.fillStyle =
+        index === 0
+          ? selectedColor
+          : `${selectedColor}cc`;
+
+      ctx.beginPath();
+      ctx.roundRect(
+        part.x * cell + 2,
+        part.y * cell + 2,
+        cell - 4,
+        cell - 4,
+        5
+      );
+      ctx.fill();
+    });
+
+    if (isPaused) {
+      ctx.fillStyle = "#0009";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 32px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        "Pause",
+        canvas.width / 2,
+        canvas.height / 2
+      );
+    }
+  }
+
+  function togglePause() {
+    if (isOver) {
+      startGame();
+      return;
+    }
+
+    isPaused = !isPaused;
+
+    if (isPaused) {
+      elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      message.textContent = "Pausiert";
+      document.querySelector("#pauseButton").textContent =
+        "Weiter";
+    } else {
+      startedAt = Date.now() - elapsed * 1000;
+      message.textContent =
+        "Pfeiltasten, WASD, Touch-Steuerung oder Wischen";
+      document.querySelector("#pauseButton").textContent =
+        "Pause";
+    }
+
+    draw();
+  }
+
+  const directions = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 }
+  };
+
+  function setDirection(move) {
+    if (
+      move.x === -nextDirection.x &&
+      move.y === -nextDirection.y
+    ) {
+      return;
+    }
+
+    nextDirection = move;
+  }
+
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+
+    const keyDirections = {
+      arrowup: directions.up,
+      w: directions.up,
+      arrowdown: directions.down,
+      s: directions.down,
+      arrowleft: directions.left,
+      a: directions.left,
+      arrowright: directions.right,
+      d: directions.right
     };
 
-    document
-      .querySelectorAll(".control")
-      .forEach(button => {
-        button.addEventListener("pointerdown", event => {
-          event.preventDefault();
+    if (key === " " && !game.classList.contains("hidden")) {
+      event.preventDefault();
+      togglePause();
+      return;
+    }
 
-          if (isPaused || isOver) return;
+    const move = keyDirections[key];
 
-          const move =
-            touchDirections[button.dataset.direction];
+    if (!move || isPaused || isOver) return;
 
-          if (
-            move.x !== -direction.x ||
-            move.y !== -direction.y
-          ) {
-            nextDirection = move;
-          }
-        });
-      });
+    event.preventDefault();
+    setDirection(move);
+  });
 
-    document
-      .querySelector("#startButton")
-      .addEventListener("click", startGame);
+  document.querySelectorAll(".control").forEach(button => {
+    button.addEventListener("pointerdown", event => {
+      event.preventDefault();
 
-    document
-      .querySelector("#pauseButton")
-      .addEventListener("click", togglePause);
+      if (isPaused || isOver) return;
 
-    document
-      .querySelector("#menuButton")
-      .addEventListener("click", () => {
-        clearInterval(timer);
-        game.classList.add("hidden");
-        menu.classList.remove("hidden");
-        updateRecords();
-      });
+      setDirection(directions[button.dataset.direction]);
+    });
+  });
 
-    setInterval(updateClock, 250);
-    updateRecords();
-  </script>
+  canvas.addEventListener("pointerdown", event => {
+    if (isPaused || isOver) return;
+
+    event.preventDefault();
+    swipeStart = {
+      x: event.clientX,
+      y: event.clientY
+    };
+  });
+
+  canvas.addEventListener("pointerup", event => {
+    if (!swipeStart || isPaused || isOver) {
+      swipeStart = null;
+      return;
+    }
+
+    const deltaX = event.clientX - swipeStart.x;
+    const deltaY = event.clientY - swipeStart.y;
+    swipeStart = null;
+
+    if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 20) return;
+
+    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+      setDirection(deltaX > 0
+        ? directions.right
+        : directions.left
+      );
+    } else {
+      setDirection(deltaY > 0
+        ? directions.down
+        : directions.up
+      );
+    }
+  });
+
+  canvas.addEventListener("pointercancel", () => {
+    swipeStart = null;
+  });
+
+  document.querySelector("#startButton")
+    .addEventListener("click", startGame);
+
+  document.querySelector("#pauseButton")
+    .addEventListener("click", togglePause);
+
+  document.querySelector("#menuButton")
+    .addEventListener("click", () => {
+      clearInterval(timer);
+      game.classList.add("hidden");
+      menu.classList.remove("hidden");
+      updateRecords();
+    });
+
+  setInterval(updateClock, 250);
+  updateRecords();
+</script>
 </body>
 </html>
